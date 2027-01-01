@@ -32,6 +32,79 @@ const prevPreview = document.getElementById("prev-preview");
 const nextPreview = document.getElementById("next-preview");
 const counter = document.getElementById("carousel-counter");
 
+const relationshipStart = new Date(2026, 11, 20);
+const relationshipDetail = document.getElementById("relationship-detail");
+const relationshipTimeValues = {
+    days: document.querySelector('[data-time="days"]'),
+    hours: document.querySelector('[data-time="hours"]'),
+    minutes: document.querySelector('[data-time="minutes"]'),
+    seconds: document.querySelector('[data-time="seconds"]')
+};
+const previousRelationshipValues = {};
+
+function getCalendarDayDifference(date, reference) {
+    const dateUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    const referenceUtc = Date.UTC(reference.getFullYear(), reference.getMonth(), reference.getDate());
+    return Math.floor((referenceUtc - dateUtc) / 86400000);
+}
+
+function updateRelationshipCounter() {
+    const today = new Date();
+    const yearsDifference = today.getFullYear() - relationshipStart.getFullYear();
+    let years = yearsDifference;
+    let anniversary = new Date(today.getFullYear(), relationshipStart.getMonth(), relationshipStart.getDate());
+
+    if (anniversary > today) {
+        years -= 1;
+        anniversary = new Date(today.getFullYear() - 1, relationshipStart.getMonth(), relationshipStart.getDate());
+    }
+
+    let months = (today.getFullYear() - anniversary.getFullYear()) * 12
+        + today.getMonth() - anniversary.getMonth();
+    let monthDate = new Date(anniversary.getFullYear(), anniversary.getMonth() + months, relationshipStart.getDate());
+
+    if (monthDate > today) {
+        months -= 1;
+        monthDate = new Date(anniversary.getFullYear(), anniversary.getMonth() + months, relationshipStart.getDate());
+    }
+
+    const days = getCalendarDayDifference(monthDate, today);
+    const pluralize = (value, singular, plural) => `${value} ${value === 1 ? singular : plural}`;
+    const currentValues = {
+        days: String(getCalendarDayDifference(relationshipStart, today)).padStart(2, "0"),
+        hours: String(today.getHours()).padStart(2, "0"),
+        minutes: String(today.getMinutes()).padStart(2, "0"),
+        seconds: String(today.getSeconds()).padStart(2, "0")
+    };
+
+    Object.entries(currentValues).forEach(([unit, value]) => {
+        const element = relationshipTimeValues[unit];
+        element.textContent = value;
+
+        if (previousRelationshipValues[unit] !== undefined && previousRelationshipValues[unit] !== value) {
+            element.classList.remove("digit-change");
+            void element.offsetWidth;
+            element.classList.add("digit-change");
+        }
+
+        previousRelationshipValues[unit] = value;
+    });
+
+    relationshipDetail.textContent = [
+        pluralize(years, "ano", "anos"),
+        pluralize(months, "mês", "meses"),
+        pluralize(days, "dia", "dias")
+    ].join(", ");
+}
+
+function scheduleRelationshipCounterUpdate() {
+    updateRelationshipCounter();
+    const now = new Date();
+    setTimeout(scheduleRelationshipCounterUpdate, 1000 - now.getMilliseconds());
+}
+
+scheduleRelationshipCounterUpdate();
+
 function updateCarousel(index) {
     polaroidCard.classList.add("fade-out");
 
